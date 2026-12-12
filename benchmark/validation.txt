@@ -1,0 +1,12 @@
+python3 tests/run_tests.py "build/nearest_facility"
+test_all_grid_queries_and_input_permutation (__main__.LookupTests) ... ok
+test_clustered_and_degenerate_stress (__main__.LookupTests) ... ok
+test_hand_worked_fixtures_and_default_mode (__main__.LookupTests) ... ok
+test_malformed_cli_input (__main__.LookupTests) ... ok
+test_seeded_random_small_instances (__main__.LookupTests) ... ok
+test_unknown_mode (__main__.LookupTests) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.775s
+
+OK

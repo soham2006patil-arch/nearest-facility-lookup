@@ -1,0 +1,15 @@
+Run timestamp: 2026-12-03T15:52:17+05:30
+Platform: macOS-27.2.1-arm64-arm-64bit
+Architecture: arm64
+Compiler flags: -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Wconversion
+Compiler:
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Library/Developer/CommandLineTools/usr/bin
+Hardware:
+  Model Name: MacBook Air
+  Model Identifier: Mac16,12
+  Chip: Apple M4
+  Total Number of Cores: 10 (4 Performance and 6 Efficiency)
+  Memory: 16 GB

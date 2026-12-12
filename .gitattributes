@@ -1,0 +1,7 @@
+* text=auto
+
+*.pdf binary
+*.png binary
+*.pptx binary
+
+benchmark/performance.svg linguist-generated=true whitespace=-blank-at-eol

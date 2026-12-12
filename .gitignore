@@ -1,0 +1,8 @@
+/build/
+/output/
+/.venv/
+__pycache__/
+*.py[cod]
+*.dSYM/
+.DS_Store
+*.tmp
