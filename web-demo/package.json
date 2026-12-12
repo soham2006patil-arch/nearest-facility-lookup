@@ -1,0 +1,13 @@
+{
+  "name": "nearest-facility-web-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/site.mjs serve",
+    "build": "node scripts/site.mjs build",
+    "preview": "node scripts/site.mjs preview",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

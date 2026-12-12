@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="An offline, interactive visualization of exact nearest-facility lookup with a 2D KD-tree and linear scan.">
+  <title>Nearest Facility Lookup · Case Study 190</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><path d="m5 5 11 7-11 7Z" fill="currentColor" stroke="none"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.5 6M4 5v6h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M9 15l4-5 3 2 4-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-query" viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9Z"/><path d="M12 9v6m-3-3h6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand"><img src="./favicon.svg" alt="" width="39" height="39"><div>
+        <strong>Case Study 190</strong><span>DSA II · Interactive demo</span>
+      </div></div>
+      <div class="student"><strong>Soham Patil</strong><span>150096725191 · ITM Skills University</span></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Nearest Facility Lookup</h1>
+      <p>Find the closest facility on a fictional city grid and see how each search gets there.</p>
+    </section>
+
+    <div class="toolbar">
+      <div class="mode-switch" role="group" aria-label="Search mode">
+        <button type="button" data-mode="kd" aria-pressed="true">KD-tree</button>
+        <button type="button" data-mode="linear" aria-pressed="false">Linear scan</button>
+        <button type="button" data-mode="compare" aria-pressed="false">Compare</button>
+      </div>
+      <div class="presets" role="group" aria-label="Viva presets">
+        <span>Viva presets</span>
+        <button type="button" data-preset="pruning" aria-pressed="true">Effective pruning</button>
+        <button type="button" data-preset="tie" aria-pressed="false">Equal-distance tie</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section class="card map-card" aria-labelledby="map-title">
+        <div class="card-heading map-heading">
+          <div class="heading-with-icon">
+            <svg class="icon section-icon" aria-hidden="true"><use href="#i-grid"/></svg>
+            <div><h2 id="map-title">City grid</h2><p>Click the grid to move the query.</p></div>
+          </div>
+          <span class="count" id="facility-count"></span>
+        </div>
+
+        <div class="map-frame">
+          <svg id="city-map" aria-label="Interactive Cartesian map. Click to place the query or use the exact X and Y fields." xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="plot-clip"><rect id="plot-clip-rect"/></clipPath>
+              <pattern id="pruned-pattern" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                <rect width="8" height="8" fill="#dfe5ee" fill-opacity=".40"/>
+                <path d="M0 0v8" stroke="#7889a3" stroke-opacity=".34" stroke-width="1.5"/>
+              </pattern>
+            </defs>
+            <g clip-path="url(#plot-clip)">
+              <g id="city-background"></g>
+              <g id="grid-lines"></g>
+              <g id="regions"></g>
+              <g id="split-lines"></g>
+              <g id="answer-line"></g>
+              <g id="facilities"></g>
+              <g id="query-marker"></g>
+            </g>
+            <g id="axis-labels"></g>
+          </svg>
+        </div>
+
+        <div class="legend" aria-label="Map legend">
+          <span><i class="legend-facility"></i>Facility</span>
+          <span><i class="legend-query"></i>Query</span>
+          <span><i class="legend-best"></i>Best so far</span>
+          <span data-kd-legend><i class="legend-split"></i>KD split</span>
+          <span data-kd-legend><i class="legend-pruned"></i>Pruned region</span>
+        </div>
+
+        <div class="trace-panel">
+          <div class="trace-top">
+            <h3>Search trace <span id="trace-method"></span></h3>
+            <span id="trace-progress" class="trace-progress"></span>
+          </div>
+          <div class="trace-tools" role="group" aria-label="Trace playback">
+            <button type="button" id="play" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Play</button>
+            <button type="button" id="pause"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>Pause</button>
+            <button type="button" id="step"><svg class="icon" aria-hidden="true"><use href="#i-step"/></svg>Step</button>
+            <button type="button" id="reset-trace"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Reset trace</button>
+          </div>
+          <p id="trace-caption" class="trace-caption" role="status" aria-atomic="true"></p>
+          <div class="visit-row">
+            <span>Visit order</span>
+            <ol id="visit-order" aria-label="Facilities in the order examined"></ol>
+            <span id="visit-empty" class="muted">Ready to check facilities</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card results-card" aria-labelledby="results-title">
+        <div class="result-section">
+          <div class="result-heading">
+            <h2 id="results-title">Lookup result</h2>
+            <span class="result-status" id="result-status"></span>
+          </div>
+          <div class="winner" id="winner" aria-live="polite">
+            <span class="winner-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+            <div><span id="winner-label" class="winner-label">Winning facility</span><strong id="winner-id"></strong></div>
+            <span id="winner-coordinates" class="coordinates"></span>
+          </div>
+          <div class="metric-grid" id="metrics">
+            <div><span>Squared distance (d²)</span><strong id="distance"></strong></div>
+            <div><span>Points examined</span><strong id="examined"></strong></div>
+          </div>
+          <div id="comparison" class="comparison" hidden></div>
+          <p class="metric-note">Straight-line distance on the project grid. Streets are visual context only.</p>
+        </div>
+
+        <form class="result-section" id="query-form" novalidate>
+          <div class="section-title"><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg><h3>Query coordinates</h3></div>
+          <div class="query-fields">
+            <label for="query-x">X<input type="text" id="query-x" inputmode="text" autocomplete="off" spellcheck="false"></label>
+            <label for="query-y">Y<input type="text" id="query-y" inputmode="text" autocomplete="off" spellcheck="false"></label>
+            <button type="submit">Set query</button>
+          </div>
+          <p id="query-error" class="field-error" role="alert" hidden></p>
+        </form>
+
+        <section class="result-section facility-section" aria-labelledby="facilities-title">
+          <h3 id="facilities-title">Facilities</h3>
+          <label for="selected-facility" class="selection-label">Selected facility</label>
+          <select id="selected-facility"></select>
+          <div class="facility-actions">
+            <button type="button" id="add-facility"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add at query</button>
+            <button type="button" id="remove-facility" aria-label="Remove selected facility"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>Remove</button>
+          </div>
+          <button type="button" id="reset-example" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Reset example</button>
+        </section>
+      </aside>
+    </div>
+
+    <details id="benchmark" class="card evidence">
+      <summary>
+        <span class="evidence-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>
+        <span class="evidence-heading"><strong>Benchmark Evidence</strong><span>Saved C++ measurements and the labelled performance graph</span></span>
+        <svg class="icon disclosure" aria-hidden="true"><use href="#i-down"/></svg>
+      </summary>
+      <div class="evidence-body">
+        <p>These measurements come from the saved C++ benchmark on an Apple M4 MacBook Air. The map reports live browser visit counts for the current query.</p>
+        <div class="benchmark-insight" id="benchmark-insight"></div>
+        <div class="table-wrap" id="benchmark-table"></div>
+        <figure>
+          <img src="./evidence/performance.png" loading="lazy" alt="Saved C++ benchmark graph for uniform, clustered, and coincident facilities. The left panel plots median query latency and the right panel plots mean examined points, both against facility count.">
+          <figcaption>The project’s labelled performance graph. Both panels use logarithmic axes.</figcaption>
+        </figure>
+        <div class="evidence-links"><a href="./evidence/summary.csv" download>Download summary CSV</a><a href="./evidence/environment.txt">View benchmark environment</a></div>
+      </div>
+    </details>
+  </main>
+</body>
+</html>
